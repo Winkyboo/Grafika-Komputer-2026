@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// First-person player controller using Unity's CharacterController and legacy Input Manager.
-/// Handles WASD movement, gravity, mouse look with cursor locking, and E-key raycast interaction.
+/// Handles WASD movement, responsive Space jumping, gravity, mouse look with cursor locking,
+/// and E-key raycast interaction.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
@@ -12,8 +13,11 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Horizontal walking speed in meters per second.")]
     [SerializeField] private float moveSpeed = 5f;
 
+    [Tooltip("Maximum jump height in meters when pressing Space.")]
+    [SerializeField] private float jumpHeight = 1.5f;
+
     [Tooltip("Downward acceleration due to gravity (negative value).")]
-    [SerializeField] private float gravity = -9.81f;
+    [SerializeField] private float gravity = -18f;
 
     [Header("Mouse Look")]
     [Tooltip("First-person camera Transform. Auto-detects a child Camera or Camera.main if left empty.")]
@@ -36,6 +40,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private TMP_Text interactionPromptText;
 
     private CharacterController characterController;
+    private Camera playerCamera;
     private float verticalVelocity;
     private float verticalRotation;
     private IInteractable currentInteractable;
@@ -51,11 +56,17 @@ public class PlayerController : MonoBehaviour
             if (childCamera != null)
             {
                 cameraTransform = childCamera.transform;
+                playerCamera = childCamera;
             }
             else if (Camera.main != null)
             {
                 cameraTransform = Camera.main.transform;
+                playerCamera = Camera.main;
             }
+        }
+        else
+        {
+            playerCamera = cameraTransform.GetComponent<Camera>();
         }
     }
 
@@ -105,7 +116,7 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     private void HandleMouseLook()
     {
-        if (Cursor.lockState != CursorLockMode.Locked || cameraTransform == null)
+        if (!CanControlMovement() || cameraTransform == null)
         {
             return;
         }
@@ -121,20 +132,33 @@ public class PlayerController : MonoBehaviour
     }
 
     /// <summary>
-    /// Moves the CharacterController using WASD / arrow keys and applies gravity.
+    /// Moves the CharacterController using WASD / arrow keys, handles Space jumping, and applies gravity.
+    /// Movement and jumping are disabled while viewing a non-FPS showcase camera or while the cursor is unlocked.
     /// </summary>
     private void HandleMovement()
     {
-        float horizontal = Input.GetAxis("Horizontal");
-        float vertical = Input.GetAxis("Vertical");
+        bool isGrounded = characterController.isGrounded;
 
-        Vector3 moveDirection = (transform.right * horizontal) + (transform.forward * vertical);
-        moveDirection = Vector3.ClampMagnitude(moveDirection, 1f);
-
-        // Keep a slight downward push while grounded so slopes and stairs stay reliable.
-        if (characterController.isGrounded && verticalVelocity < 0f)
+        // Keep a slight downward push while grounded so slopes and ground detection stay reliable.
+        if (isGrounded && verticalVelocity < 0f)
         {
             verticalVelocity = -2f;
+        }
+
+        Vector3 moveDirection = Vector3.zero;
+
+        if (CanControlMovement())
+        {
+            float horizontal = Input.GetAxis("Horizontal");
+            float vertical = Input.GetAxis("Vertical");
+
+            moveDirection = (transform.right * horizontal) + (transform.forward * vertical);
+            moveDirection = Vector3.ClampMagnitude(moveDirection, 1f);
+
+            if (isGrounded && Input.GetKeyDown(KeyCode.Space) && jumpHeight > 0f && gravity < 0f)
+            {
+                verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            }
         }
 
         verticalVelocity += gravity * Time.deltaTime;
@@ -144,10 +168,40 @@ public class PlayerController : MonoBehaviour
     }
 
     /// <summary>
+    /// Returns true only when the player is actively controlling the first-person camera with a locked cursor.
+    /// </summary>
+    private bool CanControlMovement()
+    {
+        if (Cursor.lockState != CursorLockMode.Locked)
+        {
+            return false;
+        }
+
+        if (ShowcaseCameraManager.IsShowcaseCameraActive)
+        {
+            return false;
+        }
+
+        if (playerCamera != null && !playerCamera.enabled)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Casts a ray forward from the camera to detect IInteractable objects and triggers them with E.
     /// </summary>
     private void HandleInteraction()
     {
+        if (ShowcaseCameraManager.IsShowcaseCameraActive || (playerCamera != null && !playerCamera.enabled))
+        {
+            currentInteractable = null;
+            UpdatePromptText(null);
+            return;
+        }
+
         currentInteractable = null;
 
         if (cameraTransform != null)
