@@ -223,3 +223,9 @@ Pengujian dilakukan pada **sudut kamera dan kondisi yang sama**: `Scene_Night.un
 | :--- | :--- | :--- | :--- |
 | **Dark Souls III Original Game Soundtrack** (*04 Firelink Shrine* & *01 Premonition*) | Yuka Kitamura *(© FromSoftware / Bandai Namco)* — [Internet Archive](https://archive.org/details/yuka-kitamura-motoi-sakuraba-nobuyoshi-suzuki-tsukasa-saitoh-dark-souls-3-original-game-soundtrack) | `Assets/Audio/Music/` | **Non-Commercial Educational Use** |
 | **Ambience & SFX** (`Fallback_*.wav`) | Audio prosedural / fallback proyek (`DarkFantasyAudioBuilder`) | `Assets/Audio/Ambience/`, `Assets/Audio/SFX/` | Sintetis internal untuk kebutuhan proyek akademik |
+
+## 8. Unduhan Build Aplikasi
+Unduh build executable (Windows 64-bit) melalui GitHub Releases:
+- [Dark Fantasy Courtyard v1.0 (Windows Build)](https://github.com/Winkyboo/Grafika-Komputer-2026/releases/tag/v1.0)
+
+**Cara menjalankan:** Unduh file `.zip` pada bagian **Assets**, ekstrak seluruh isinya ke satu folder, lalu jalankan file `.exe` (jangan pisahkan `.exe` dari folder `*_Data`).
