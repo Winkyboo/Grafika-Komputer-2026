@@ -58,6 +58,8 @@ public class LightingAtmosphereController : MonoBehaviour
     public string CurrentModeDisplayName => currentMode == AtmosphereMode.Night ? "Malam Bulan (Night)" : "Senja Kelabu (Dusk)";
     public string NextModeDisplayName => currentMode == AtmosphereMode.Night ? "Senja Kelabu (Dusk)" : "Malam Bulan (Night)";
 
+    public event System.Action<AtmosphereMode> OnAtmosphereChanged;
+
     private bool isTransitioning;
     private float transitionTimer;
     private bool skyboxSwappedMidTransition;
@@ -167,6 +169,7 @@ public class LightingAtmosphereController : MonoBehaviour
         }
 
         currentMode = targetMode;
+        OnAtmosphereChanged?.Invoke(targetMode);
         if (audioManager != null)
         {
             audioManager.SetAtmosphereMode(targetMode);
@@ -200,6 +203,7 @@ public class LightingAtmosphereController : MonoBehaviour
     public void ApplyImmediate(AtmosphereMode mode)
     {
         currentMode = mode;
+        OnAtmosphereChanged?.Invoke(mode);
         if (audioManager != null)
         {
             audioManager.SetAtmosphereMode(mode);

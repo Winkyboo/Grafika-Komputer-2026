@@ -219,6 +219,7 @@ MonoBehaviour:
   isLit: 1
   lightPrompt: '[E] Light Brazier'
   extinguishPrompt: '[E] Extinguish Brazier'
+  dissolveDuration: 0.45
   fireLoopSource: {fileID: 5949966249368040456}
   toggleClip: {fileID: 8300000, guid: b8bfb18061f1eea409bd2a1407c9b526, type: 3}
   toggleVolume: 0.55
