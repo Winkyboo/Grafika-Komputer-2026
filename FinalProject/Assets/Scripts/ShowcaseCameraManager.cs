@@ -4,14 +4,15 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 /// <summary>
-/// Runtime utility for switching between the first-person Player camera and static showcase camera angles,
+/// Runtime utility for switching between the Player camera and static showcase camera angles,
 /// plus toggling URP Post-Processing (ON/OFF) and Depth of Field (ON/OFF) from the exact same angle.
-/// Uses legacy Input Manager keys: [1-4] Switch Camera, [P] Toggle Post-Processing, [F] Toggle Depth of Field.
+/// Keys: [1-5] Switch Camera, [P] Toggle Post-Processing, [F] Toggle Depth of Field.
+/// Automatically yields numeric keys while Fire Keeper dialogue is open.
 /// </summary>
 public class ShowcaseCameraManager : MonoBehaviour
 {
     [Header("Player Camera & Controls")]
-    [Tooltip("Main first-person Camera attached to the Player.")]
+    [Tooltip("Main Camera attached to the Player.")]
     [SerializeField] private Camera playerCamera;
 
     [Tooltip("PlayerController disabled while inspecting static showcase camera angles.")]
@@ -23,7 +24,7 @@ public class ShowcaseCameraManager : MonoBehaviour
     [Tooltip("Interaction prompt UI object hidden on cinematic showcase cameras.")]
     [SerializeField] private GameObject interactionPromptObject;
 
-    [Header("Showcase Cameras (Keys 2, 3, 4...)")]
+    [Header("Showcase Cameras (Keys 2, 3, 4, 5...)")]
     [Tooltip("Static showcase cameras representing additional viewing angles of the scene.")]
     [SerializeField] private Camera[] showcaseCameras;
 
@@ -43,20 +44,14 @@ public class ShowcaseCameraManager : MonoBehaviour
     [Tooltip("Optional TMP_Text showing the active camera, Post-Processing state, and DoF state.")]
     [SerializeField] private TMP_Text statusText;
 
-    /// <summary>
-    /// True whenever a static showcase camera (non-FPS view) is currently active.
-    /// </summary>
     public static bool IsShowcaseCameraActive { get; private set; }
-
-    /// <summary>
-    /// True when the first-person player camera (key 1) is active.
-    /// </summary>
     public bool IsUsingPlayerCamera => activeCameraIndex == 0;
 
-    private int activeCameraIndex = 0; // 0 = Player FPS, 1..N = Showcase Cameras
+    private int activeCameraIndex = 0; // 0 = Player, 1..N = Showcase Cameras
     private bool postProcessingEnabled = true;
     private bool depthOfFieldEnabled = false;
     private DepthOfField runtimeDof;
+    private PlayerController.CameraPerspective lastDisplayedPerspective;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
@@ -71,10 +66,14 @@ public class ShowcaseCameraManager : MonoBehaviour
 
     private void Start()
     {
-        // Access globalVolume.profile (runtime clone) so toggling DoF in Play Mode does not overwrite the saved asset.
         if (globalVolume != null && globalVolume.profile != null)
         {
             globalVolume.profile.TryGet(out runtimeDof);
+        }
+
+        if (playerController != null)
+        {
+            lastDisplayedPerspective = playerController.CurrentPerspective;
         }
 
         ApplyPostProcessingState(true);
@@ -83,6 +82,12 @@ public class ShowcaseCameraManager : MonoBehaviour
 
     private void Update()
     {
+        // Avoid intercepting [1][2][3] shortcuts while speaking with the Fire Keeper
+        if (FirekeeperNPC.IsAnyDialogOpen)
+        {
+            return;
+        }
+
         if (Input.GetKeyDown(KeyCode.Alpha1))
         {
             SelectCamera(0);
@@ -99,25 +104,31 @@ public class ShowcaseCameraManager : MonoBehaviour
         {
             SelectCamera(3);
         }
+        else if (Input.GetKeyDown(KeyCode.Alpha5))
+        {
+            SelectCamera(4);
+        }
 
-        // Toggle URP Post-Processing ON/OFF from the exact same camera angle.
         if (Input.GetKeyDown(KeyCode.P))
         {
             ApplyPostProcessingState(!postProcessingEnabled);
             UpdateStatusText();
         }
 
-        // Toggle Depth of Field ON/OFF manually.
         if (Input.GetKeyDown(KeyCode.F))
         {
             ApplyDepthOfFieldState(!depthOfFieldEnabled, GetCurrentFocusDistance());
             UpdateStatusText();
         }
+
+        if (activeCameraIndex == 0 && playerController != null &&
+            playerController.CurrentPerspective != lastDisplayedPerspective)
+        {
+            lastDisplayedPerspective = playerController.CurrentPerspective;
+            UpdateStatusText();
+        }
     }
 
-    /// <summary>
-    /// Activates either the Player FPS camera (index 0) or a showcase camera (index 1..N).
-    /// </summary>
     public void SelectCamera(int index)
     {
         int maxIndex = showcaseCameras != null ? showcaseCameras.Length : 0;
@@ -161,7 +172,6 @@ public class ShowcaseCameraManager : MonoBehaviour
             interactionPromptObject.SetActive(false);
         }
 
-        // Auto-apply Depth of Field for close-up showcase shots and keep FPS view sharp by default.
         bool shouldEnableDof = false;
         float focusDist = 4.0f;
 
@@ -241,7 +251,12 @@ public class ShowcaseCameraManager : MonoBehaviour
             return;
         }
 
-        string camName = "1. Player FPS";
+        int totalCams = 1 + (showcaseCameras != null ? showcaseCameras.Length : 0);
+        string modeLabel = playerController != null && playerController.CurrentPerspective == PlayerController.CameraPerspective.FirstPerson
+            ? "FPS"
+            : "TPS";
+        string camName = $"1. Player ({modeLabel})";
+
         if (activeCameraIndex > 0)
         {
             int scIndex = activeCameraIndex - 1;
@@ -258,6 +273,6 @@ public class ShowcaseCameraManager : MonoBehaviour
         string ppState = postProcessingEnabled ? "ON" : "OFF";
         string dofState = depthOfFieldEnabled ? "ON" : "OFF";
 
-        statusText.text = $"[1-4] Kamera: {camName}  |  [P] Post-FX: {ppState}  |  [F] DoF: {dofState}";
+        statusText.text = $"[1-{totalCams}] Kamera: {camName}  |  [P] Post-FX: {ppState}  |  [F] DoF: {dofState}";
     }
 }

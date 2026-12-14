@@ -11,6 +11,12 @@ public class LoreInteractable : MonoBehaviour, IInteractable
     [Tooltip("UI Panel GameObject containing the lore text to toggle on and off.")]
     [SerializeField] private GameObject lorePanel;
 
+    [Tooltip("Optional: assign a TMP_Text inside lorePanel to override its title with loreTitle below.")]
+    [SerializeField] private TMP_Text loreTitleComponent;
+
+    [Tooltip("Optional: title displayed when loreTitleComponent is assigned.")]
+    [SerializeField] private string loreTitle;
+
     [Tooltip("Optional: assign a TMP_Text inside lorePanel to override its text with loreContent below.")]
     [SerializeField] private TMP_Text loreTextComponent;
 
@@ -77,6 +83,11 @@ public class LoreInteractable : MonoBehaviour, IInteractable
         if (activeLore != null && activeLore != this && activeLore.lorePanel != null && activeLore.lorePanel != lorePanel)
         {
             activeLore.lorePanel.SetActive(false);
+        }
+
+        if (loreTitleComponent != null && !string.IsNullOrEmpty(loreTitle))
+        {
+            loreTitleComponent.text = loreTitle;
         }
 
         if (loreTextComponent != null && !string.IsNullOrEmpty(loreContent))

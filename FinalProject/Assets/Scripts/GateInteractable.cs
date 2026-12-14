@@ -33,6 +33,11 @@ public class GateInteractable : MonoBehaviour, IInteractable
     [Tooltip("Prompt shown when the gate is open.")]
     [SerializeField] private string closePrompt = "[E] Close Gate";
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource gateAudioSource;
+    [SerializeField] private AudioClip gateMoveClip;
+    [Range(0f, 1f)] [SerializeField] private float gateVolume = 0.78f;
+
     private Quaternion leftClosedRotation;
     private Quaternion leftOpenRotation;
     private Quaternion rightClosedRotation;
@@ -94,6 +99,11 @@ public class GateInteractable : MonoBehaviour, IInteractable
     public void Interact()
     {
         isOpen = !isOpen;
+        if (gateAudioSource != null && gateMoveClip != null)
+        {
+            gateAudioSource.pitch = isOpen ? Random.Range(0.96f, 1.04f) : Random.Range(0.84f, 0.92f);
+            gateAudioSource.PlayOneShot(gateMoveClip, gateVolume);
+        }
     }
 
     /// <summary>

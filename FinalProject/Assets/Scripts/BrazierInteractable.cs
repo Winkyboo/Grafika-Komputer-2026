@@ -23,6 +23,11 @@ public class BrazierInteractable : MonoBehaviour, IInteractable
     [Tooltip("Prompt shown when the brazier is already lit.")]
     [SerializeField] private string extinguishPrompt = "[E] Extinguish Brazier";
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource fireLoopSource;
+    [SerializeField] private AudioClip toggleClip;
+    [Range(0f, 1f)] [SerializeField] private float toggleVolume = 0.55f;
+
     private void Start()
     {
         ApplyBrazierState();
@@ -35,6 +40,12 @@ public class BrazierInteractable : MonoBehaviour, IInteractable
     {
         isLit = !isLit;
         ApplyBrazierState();
+
+        if (fireLoopSource != null && toggleClip != null)
+        {
+            fireLoopSource.pitch = isLit ? Random.Range(0.98f, 1.08f) : Random.Range(0.78f, 0.88f);
+            fireLoopSource.PlayOneShot(toggleClip, toggleVolume);
+        }
     }
 
     /// <summary>
@@ -55,6 +66,22 @@ public class BrazierInteractable : MonoBehaviour, IInteractable
         if (flameObject != null)
         {
             flameObject.SetActive(isLit);
+        }
+
+        if (fireLoopSource != null && fireLoopSource.clip != null)
+        {
+            if (isLit)
+            {
+                if (!fireLoopSource.isPlaying)
+                {
+                    fireLoopSource.pitch = Random.Range(0.94f, 1.06f);
+                    fireLoopSource.Play();
+                }
+            }
+            else if (fireLoopSource.isPlaying)
+            {
+                fireLoopSource.Stop();
+            }
         }
     }
 }
