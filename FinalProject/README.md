@@ -1,4 +1,4 @@
-# Halaman Abu — Dark Fantasy Interactive Courtyard (Unity 3D URP)
+# Final Project — Dark Fantasy Interactive Courtyard (Unity 3D URP)
 
 Proyek Final Project (EAS) Mata Kuliah **EF234504 • Grafika Komputer** — sebuah lingkungan 3D interaktif bertema *Dark Fantasy Gothic Courtyard* yang dibangun menggunakan **Unity 6 (URP)** dengan dukungan pencahayaan dinamis & *Mixed Baked Lighting*, material PBR, *Custom Shader Graph*, VFX partikel, audio spasial, NPC interaktif, serta optimasi performa real-time.
 
